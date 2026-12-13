@@ -1,7 +1,7 @@
 # Stellaris Fleet Sort (`winmm.dll`)
 
 > **[简体中文](README_ZH.md) | English**  
-> **Version**: `v1.0.1` · **Target Game Build**: `Stellaris Corona Borealis v4.6.2 (9281)` · **License**: [MIT](LICENSE)
+> **Version**: `v1.0.2` · **Target Game Build**: `Stellaris Corona Borealis v4.6.2 (9281)` · **License**: [MIT](LICENSE)
 
 > **Steam Workshop**: [3855588715](https://steamcommunity.com/sharedfiles/filedetails/?id=3855588715)
 
@@ -30,9 +30,9 @@ Injected via a transparent `winmm.dll` proxy with a DirectX 11 Dear ImGui overla
   5. **Custom Manual**: User-defined order persisted across saves and game restarts;
   6. **Vanilla**: Instant fallback to vanilla ordering at any time.
 - **Native-Styled DX11 Docked Button & Floating Panel (Dear ImGui)**:
-  - Automatically docks beside the Outliner **Ships** header refresh icon in a matching Stellaris teal theme, dynamically adapting to resolution and UI scaling, and hides automatically whenever the Outliner collapses.
+  - Automatically docks beside the Outliner **Ships** header refresh icon in a matching Stellaris teal theme, dynamically adapting to resolution (2K / 4K) and UI scaling with crisp dynamic vector font rasterization, and hides automatically whenever the Outliner collapses.
   - **Left-click** the button or press **`Alt + F`** to toggle the floating panel (docked neatly to the left of the Outliner so it never covers your fleets); **Right-click** the button to cycle sort modes; **drag the button** to move it anywhere (with a one-click snap-back reset inside the panel).
-  - Supports mode switching, asc/desc flipping, **`↑` / `↓` / Top** fine-tuning buttons, **mouse drag-and-drop reordering**, and one-click **Capture Current Order as Custom**.
+  - Supports mode switching, asc/desc flipping, **`↑` / `↓` / Top** fine-tuning buttons, **mouse drag-and-drop reordering**, one-click **Capture Current Order as Custom**, and live **`[A-]` / `[100%]` / `[A+]`** panel & font zoom controls (`80%`–`180%`, saved automatically).
 
 ### 2. Fleet Manager Left-Side Template List Sorting
 - Deterministic multi-key sorting:
@@ -63,7 +63,7 @@ Injected via a transparent `winmm.dll` proxy with a DirectX 11 Dear ImGui overla
 > This is a standalone native DLL plugin. It does **not** need to be enabled in the Stellaris launcher and modifies **zero** vanilla game files.
 
 ### Option 1: One-Click Installer (Recommended)
-1. Download `Stellaris-Fleet-Sort-v1.0.1-win64.zip` from [GitHub Releases](https://github.com/myfsstar/stellaris-fleet-sort/releases) (or the Steam Workshop folder) and **extract all files**.
+1. Download `Stellaris-Fleet-Sort-v1.0.2-win64.zip` from [GitHub Releases](https://github.com/myfsstar/stellaris-fleet-sort/releases) (or the Steam Workshop folder) and **extract all files**.
 2. Close Stellaris if it is running, then double-click `install.bat`.
 3. The script automatically detects your Stellaris directory via Steam registry keys and `libraryfolders.vdf` (or lets you drag/paste the path manually) and copies `winmm.dll` into the game root directory.
 
@@ -82,7 +82,7 @@ Injected via a transparent `winmm.dll` proxy with a DirectX 11 Dear ImGui overla
 
 | File | Purpose |
 | :--- | :--- |
-| `fleet_sort.ini` | Stores sort mode, direction, Fleet Manager toggle, and button/panel positions |
+| `fleet_sort.ini` | Stores sort mode, direction, Fleet Manager toggle, UI scale (`ui_scale`), and button/panel positions |
 | `fleet_sort_orders.ini` | Persists custom manual fleet ID ordering |
 | `fleet_sort.log` | UTF-8 diagnostic log recording version check, UI hooks, and DX11/ImGui init status |
 

@@ -18,7 +18,7 @@ static std::atomic<bool> g_initialized{false};
 static DWORD WINAPI InitThread(LPVOID) {
     fslog::Init(g_dllDir);
     g_logInitialized.store(true, std::memory_order_release);
-    fslog::Info("=== Stellaris Fleet Sort v1.0.1 (Independent winmm.dll proxy, lazy-init) ===");
+    fslog::Info("=== Stellaris Fleet Sort v1.0.2 (Independent winmm.dll proxy, lazy-init) ===");
 
     uintptr_t exeBase = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
     gameapi::Init(exeBase);

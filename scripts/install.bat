@@ -2,10 +2,10 @@
 chcp 65001 >nul
 setlocal EnableExtensions
 
-title Stellaris Fleet Sort v1.0.1 - 一键安装程序
+title Stellaris Fleet Sort v1.0.2 - 一键安装程序
 
 echo ========================================================================
-echo   Stellaris Fleet Sort v1.0.1 - 一键安装脚本 (winmm.dll)
+echo   Stellaris Fleet Sort v1.0.2 - 一键安装脚本 (winmm.dll)
 echo   适用版本: Stellaris Corona Borealis v4.6.2 (9281)
 echo ========================================================================
 echo.

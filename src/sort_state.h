@@ -21,6 +21,7 @@ struct UiConfig {
     bool  winPosSaved   = false;
     float winPosX       = -1.0f;
     float winPosY       = -1.0f;
+    float uiScale       = 1.0f;  // User UI scale multiplier (0.80 ~ 1.80)
 };
 
 namespace sortstate {

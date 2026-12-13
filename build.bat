@@ -2,13 +2,13 @@
 setlocal EnableExtensions
 
 rem ============================================================================
-rem  Stellaris Fleet Sort v1.0.1 - MSVC x64 Build Script
+rem  Stellaris Fleet Sort v1.0.2 - MSVC x64 Build Script
 rem  Supports pre-initialized MSVC environments (e.g. CI / Developer Prompt)
 rem  or automatic Visual Studio / Build Tools detection via vswhere.exe.
 rem  Optional override: set VCVARS=<path-to-vcvars64.bat>
 rem ============================================================================
 
-set "VERSION=v1.0.1"
+set "VERSION=v1.0.2"
 set "ROOT=%~dp0"
 
 echo === Stellaris Fleet Sort %VERSION% Build ===

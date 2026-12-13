@@ -1,5 +1,5 @@
 ========================================================================
-  Stellaris Fleet Sort v1.0.1 - 安装与使用说明 / Installation Guide
+  Stellaris Fleet Sort v1.0.2 - 安装与使用说明 / Installation Guide
   适用游戏版本 / Target Version: Stellaris Corona Borealis v4.6.2 (9281)
   项目主页 / GitHub: https://github.com/myfsstar/stellaris-fleet-sort
 ========================================================================
@@ -25,7 +25,8 @@
    - 右键点击按钮 / Ctrl + Shift + S ：循环切换大纲军事舰队排序模式；
    - Alt + ↑ / ↓ ：将当前选中的军事舰队上移 / 下移一位（自动切为手动顺序）；
    - Alt + Home / End ：将当前选中的军事舰队一键置顶 / 置底；
-   - 按住按钮可自由拖动位置，面板内可一键「按钮贴回大纲」。
+   - 按住按钮可自由拖动位置，面板内可一键「按钮贴回大纲」；
+   - 高分屏（2K / 4K）自动适配面板与矢量字体缩放，面板右上角提供 A- / 100% / A+ 缩放微调（80% ~ 180%，自动记忆）；
    - 启动后可在游戏根目录查看 fleet_sort.log 确认插件加载状态。
 
 4. 卸载：
@@ -58,6 +59,7 @@ Dynamic, Tiny Outliner, TMT (version.dll), and other UI/gameplay mods.
    - Alt + Up / Down : Move the currently selected military fleet up/down.
    - Alt + Home / End : Move the currently selected military fleet to top/bottom.
    - Drag the button freely; use the panel to snap it back to the Outliner.
+   - Auto-adapts UI & crisp vector font scaling for 2K/4K displays, with [A-] [100%] [A+] live zoom controls (80% - 180%) in the panel.
    - Verify loading anytime via fleet_sort.log in the Stellaris root directory.
 
 4. Uninstall:

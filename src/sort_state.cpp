@@ -117,10 +117,16 @@ static void LoadConfigLocked() {
             g_uiCfg.winPosSaved = (g_uiCfg.winPosX >= 0.0f);
         } else if (_stricmp(k, "win_y") == 0) {
             g_uiCfg.winPosY = static_cast<float>(atof(v));
+        } else if (_stricmp(k, "ui_scale") == 0) {
+            float sc = static_cast<float>(atof(v));
+            if (sc < 0.80f) sc = 0.80f;
+            if (sc > 1.80f) sc = 1.80f;
+            g_uiCfg.uiScale = sc;
         }
     }
     fclose(f);
-    fslog::Info("Loaded fleet_sort.ini: mode=%s desc=%d fm_sort=%d", ModeNameEn(g_mode), g_desc ? 1 : 0, g_fmSortEnabled ? 1 : 0);
+    fslog::Info("Loaded fleet_sort.ini: mode=%s desc=%d fm_sort=%d ui_scale=%.2f",
+        ModeNameEn(g_mode), g_desc ? 1 : 0, g_fmSortEnabled ? 1 : 0, g_uiCfg.uiScale);
 }
 
 static void SaveConfigLocked() {
@@ -133,6 +139,7 @@ static void SaveConfigLocked() {
     fprintf(f, "outliner_desc = %d\n", g_desc ? 1 : 0);
     fprintf(f, "fleet_manager_sort = %d\n", g_fmSortEnabled ? 1 : 0);
     fprintf(f, "panel_expanded = %d\n", g_uiCfg.panelExpanded ? 1 : 0);
+    fprintf(f, "ui_scale = %.2f\n", g_uiCfg.uiScale);
     if (g_uiCfg.btnPosSaved) {
         fprintf(f, "btn_x = %.1f\n", g_uiCfg.btnPosX);
         fprintf(f, "btn_y = %.1f\n", g_uiCfg.btnPosY);
@@ -256,6 +263,8 @@ UiConfig GetUiConfig() {
 void SetUiConfig(const UiConfig& cfg) {
     std::lock_guard<std::mutex> lk(g_mtx);
     g_uiCfg = cfg;
+    if (g_uiCfg.uiScale < 0.80f) g_uiCfg.uiScale = 0.80f;
+    if (g_uiCfg.uiScale > 1.80f) g_uiCfg.uiScale = 1.80f;
     SaveConfigLocked();
 }
 

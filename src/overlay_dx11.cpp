@@ -3,9 +3,14 @@
 #include "game_api.h"
 #include "logger.h"
 
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #include <d3d11.h>
 #include <dxgi.h>
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <mutex>
@@ -45,6 +50,12 @@ static bool   g_btnDragging    = false;
 static ImVec2 g_dragStartMouse = ImVec2(0.0f, 0.0f);
 static ImVec2 g_dragStartPos   = ImVec2(0.0f, 0.0f);
 static ImVec2 g_dragCurPos     = ImVec2(0.0f, 0.0f);
+
+static ImGuiStyle g_baseStyle{};
+static float      g_lastAppliedScale       = -1.0f;
+static bool       g_needProportionalResize = false;
+static ImVec2     g_lastPanelSize          = ImVec2(0.0f, 0.0f);
+static float      g_lastPanelScale         = 1.0f;
 
 void ShowToast(const char* textUtf8) {
     if (!textUtf8) return;
@@ -99,15 +110,47 @@ static void ApplyStellarisTheme() {
     c[ImGuiCol_ScrollbarGrab]        = ImVec4(0.14f, 0.34f, 0.40f, 0.90f);
     c[ImGuiCol_ScrollbarGrabHovered] = ImVec4(0.19f, 0.48f, 0.52f, 0.95f);
     c[ImGuiCol_ScrollbarGrabActive]  = ImVec4(0.24f, 0.62f, 0.64f, 1.00f);
+
+    g_baseStyle = s;
+    g_lastAppliedScale = -1.0f;
+}
+
+static float ComputeEffectiveScale(float dispH, const OutlinerAnchor& anchor, const UiConfig& uiCfg, float* outAutoScale = nullptr) {
+    float autoScale = 1.0f;
+    if (anchor.valid && anchor.scaleY > 1.01f) {
+        autoScale = std::clamp(anchor.scaleY, 1.0f, 2.0f);
+    } else if (dispH >= 2000.0f) {
+        autoScale = 1.20f;
+    } else if (dispH >= 1400.0f) {
+        autoScale = 1.10f;
+    } else {
+        autoScale = 1.00f;
+    }
+    if (outAutoScale) *outAutoScale = autoScale;
+
+    float userScale = std::clamp(uiCfg.uiScale, 0.80f, 1.80f);
+    return std::clamp(autoScale * userScale, 0.75f, 2.20f);
+}
+
+static void ApplyUiScaleIfNeeded(float effectiveScale) {
+    if (g_lastAppliedScale < 0.0f || fabsf(effectiveScale - g_lastAppliedScale) > 0.005f) {
+        if (g_lastAppliedScale > 0.0f) {
+            g_needProportionalResize = true;
+        }
+        ImGuiStyle& s = ImGui::GetStyle();
+        s = g_baseStyle;
+        s.ScaleAllSizes(effectiveScale);
+        // Keep crisp minimum 1px borders even when scaling below 1.0x
+        if (s.WindowBorderSize < 1.0f) s.WindowBorderSize = 1.0f;
+        if (s.FrameBorderSize  < 1.0f) s.FrameBorderSize  = 1.0f;
+        if (s.ChildBorderSize  < 1.0f) s.ChildBorderSize  = 1.0f;
+        s.FontScaleMain = effectiveScale;
+        g_lastAppliedScale = effectiveScale;
+    }
 }
 
 static void LoadChineseFont() {
     ImGuiIO& io = ImGui::GetIO();
-    ImFontGlyphRangesBuilder builder;
-    builder.AddRanges(io.Fonts->GetGlyphRangesChineseFull());
-    builder.AddText("↑↓⇅▲▼≡★✓×→←");
-    ImVector<ImWchar> ranges;
-    builder.BuildRanges(&ranges);
 
     const char* candidates[] = {
         "C:\\Windows\\Fonts\\msyh.ttc",
@@ -118,13 +161,15 @@ static void LoadChineseFont() {
 
     ImFontConfig cfg;
     cfg.OversampleH = 2;
-    cfg.OversampleV = 1;
-    cfg.PixelSnapH  = true;
+    cfg.OversampleV = 2;
+    cfg.PixelSnapH  = false;
 
     for (const char* path : candidates) {
         if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) {
-            if (io.Fonts->AddFontFromFileTTF(path, 16.0f, &cfg, ranges.Data)) {
-                fslog::Info("Loaded UI font: %s", path);
+            // Dear ImGui v1.93.2 with DX11 ImGuiBackendFlags_RendererHasTextures
+            // rasterizes glyphs dynamically on demand from TTF outlines at any FontScaleMain.
+            if (io.Fonts->AddFontFromFileTTF(path, 20.0f, &cfg, nullptr)) {
+                fslog::Info("Loaded UI font (20px dynamic atlas): %s", path);
                 return;
             }
         }
@@ -229,7 +274,7 @@ static LRESULT CALLBACK Hook_WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM 
     return CallWindowProcW(g_origWndProc, hWnd, msg, wParam, lParam);
 }
 
-static void RenderOverlayUI() {
+static void RenderOverlayUI(const OutlinerAnchor& anchor, UiConfig uiCfg, float autoScale, float effectiveScale) {
     bool inGame = false;
     std::vector<FleetInfo> fleets = sortstate::GetOutlinerSnapshot(&inGame);
 
@@ -248,7 +293,7 @@ static void RenderOverlayUI() {
     if (dispW <= 100.0f || dispH <= 100.0f) return;
 
     if (!toast.empty()) {
-        ImGui::SetNextWindowPos(ImVec2(dispW * 0.5f, 54.0f), ImGuiCond_Always, ImVec2(0.5f, 0.0f));
+        ImGui::SetNextWindowPos(ImVec2(dispW * 0.5f, 54.0f * autoScale), ImGuiCond_Always, ImVec2(0.5f, 0.0f));
         ImGui::SetNextWindowBgAlpha(0.88f);
         ImGuiWindowFlags tf =
             ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
@@ -263,10 +308,8 @@ static void RenderOverlayUI() {
     // Hide main floating button / panel on main menu
     if (!inGame) return;
 
-    UiConfig uiCfg = sortstate::GetUiConfig();
     OutlinerSortMode mode = sortstate::GetOutlinerMode();
     bool desc = sortstate::GetOutlinerDesc();
-    OutlinerAnchor anchor = gameapi::QueryOutlinerAnchor();
     float uiScaleX = (anchor.valid && anchor.scaleX > 0.5f && anchor.scaleX < 3.0f) ? anchor.scaleX : 1.0f;
     float uiScaleY = (anchor.valid && anchor.scaleY > 0.5f && anchor.scaleY < 3.0f) ? anchor.scaleY : 1.0f;
 
@@ -288,15 +331,17 @@ static void RenderOverlayUI() {
             snprintf(label, sizeof(label), "⇅ %s%s", sortstate::ModeNameZh(mode), desc ? "↓" : "↑");
         }
 
-        float fontScale = uiScaleY * 0.88f;
-        if (fontScale < 0.78f) fontScale = 0.78f;
-        if (fontScale > 1.45f) fontScale = 1.45f;
+        float btnScaleRef = std::max(uiScaleY, autoScale);
+        float btnFontPx = std::clamp(16.5f * btnScaleRef, 15.0f, 34.0f);
+        float btnH = std::max(24.0f * uiScaleY, btnFontPx + 6.0f);
+        float curFontPx = ImGui::GetFontSize();
+        float textRatio = (curFontPx > 1.0f) ? (btnFontPx / curFontPx) : 1.0f;
 
         ImVec2 rawTextSz = ImGui::CalcTextSize(label);
-        float padX = 6.0f * uiScaleX;
-        float btnW = rawTextSz.x * fontScale + padX * 2.0f;
-        if (btnW < 58.0f * uiScaleX) btnW = 58.0f * uiScaleX;
-        float btnH = 22.0f * uiScaleY;
+        float padX = 7.0f * std::max(uiScaleX, autoScale);
+        float btnW = rawTextSz.x * textRatio + padX * 2.0f + 2.0f;
+        float minBtnW = 66.0f * std::max(uiScaleX, autoScale);
+        if (btnW < minBtnW) btnW = minBtnW;
 
         ImVec2 pos;
         if (g_btnDragging) {
@@ -306,14 +351,14 @@ static void RenderOverlayUI() {
         } else if (anchor.valid && anchor.visible) {
             // Sit flush in outliner_tab_window header, 6 logical px left of the native rearrange button (x=-60, y=12, 20x20)
             pos.x = anchor.physX + anchor.physW - 66.0f * uiScaleX - btnW;
-            pos.y = anchor.physY + 11.0f * uiScaleY;
+            pos.y = anchor.physY + 10.0f * uiScaleY;
             // Never collide with the left header title text ("舰船" occupies ~13..74 logical px)
             float minLeftX = anchor.physX + 74.0f * uiScaleX;
             if (pos.x < minLeftX) pos.x = minLeftX;
         } else {
             // Fallback before first outliner update tick
-            pos.x = dispW - 66.0f - btnW;
-            pos.y = 197.0f;
+            pos.x = dispW - 66.0f * autoScale - btnW;
+            pos.y = 197.0f * autoScale;
         }
 
         // Clamp into viewport
@@ -342,8 +387,10 @@ static void RenderOverlayUI() {
             ImGuiWindowFlags_NoFocusOnAppearing;
 
         if (ImGui::Begin("##FleetSortMiniBtn", nullptr, bf)) {
-            ImGui::SetWindowFontScale(fontScale);
+            float btnFontBase = btnFontPx / (effectiveScale > 0.01f ? effectiveScale : 1.0f);
+            ImGui::PushFont(nullptr, btnFontBase);
             ImGui::Button(label, ImVec2(btnW, btnH));
+            ImGui::PopFont();
 
             // Direct drag on the button itself (>=4px moves freely; click opens panel; right-click cycles mode)
             if (ImGui::IsItemActivated() && ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
@@ -387,7 +434,6 @@ static void RenderOverlayUI() {
             }
 
             if (ImGui::IsItemHovered() && !g_btnDragging) {
-                ImGui::SetWindowFontScale(1.0f);
                 ImGui::SetTooltip(
                     "左键：展开舰队排序面板 (Alt+F)\n"
                     "右键：快速切换排序模式 (Ctrl+Shift+S)\n"
@@ -401,26 +447,102 @@ static void RenderOverlayUI() {
     }
 
     // 2. Expanded Fleet Sort Panel (defaults directly to the left of the Outliner so fleets remain visible)
-    float defWinX = (anchor.valid && anchor.visible) ? (anchor.physX - 384.0f) : (dispW - 650.0f);
-    float defWinY = (anchor.valid && anchor.visible) ? anchor.physY : 148.0f;
+    ImVec2 defSize(450.0f * effectiveScale, 540.0f * effectiveScale);
+    ImVec2 maxSize(std::min(dispW - 40.0f, 820.0f * effectiveScale), std::max(200.0f, dispH - 40.0f));
+    ImVec2 minSize(std::min(380.0f * effectiveScale, maxSize.x), std::min(280.0f * effectiveScale, maxSize.y));
+    defSize.x = std::clamp(defSize.x, minSize.x, maxSize.x);
+    defSize.y = std::clamp(defSize.y, minSize.y, maxSize.y);
+
+    float defWinX = (anchor.valid && anchor.visible)
+        ? (anchor.physX - 460.0f * effectiveScale)
+        : (dispW - 460.0f * effectiveScale - 260.0f);
+    float defWinY = (anchor.valid && anchor.visible) ? anchor.physY : (148.0f * autoScale);
     if (defWinX < 20.0f) defWinX = 20.0f;
+
     ImVec2 winPos = uiCfg.winPosSaved ? ImVec2(uiCfg.winPosX, uiCfg.winPosY) : ImVec2(defWinX, defWinY);
+    float clampW = std::min(defSize.x, dispW - 20.0f);
+    float clampH = std::min(minSize.y, dispH - 20.0f);
+    if (winPos.x > dispW - clampW) winPos.x = dispW - clampW;
+    if (winPos.y > dispH - clampH) winPos.y = dispH - clampH;
     if (winPos.x < 4.0f) winPos.x = 4.0f;
     if (winPos.y < 4.0f) winPos.y = 4.0f;
-    if (winPos.x > dispW - 360.0f) winPos.x = dispW - 360.0f;
-    if (winPos.y > dispH - 220.0f) winPos.y = dispH - 220.0f;
 
     ImGui::SetNextWindowPos(winPos, ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(376.0f, 460.0f), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSizeConstraints(ImVec2(340.0f, 260.0f), ImVec2(560.0f, dispH - 40.0f));
+    if (g_needProportionalResize) {
+        float ratio = (g_lastPanelScale > 0.01f) ? (effectiveScale / g_lastPanelScale) : 1.0f;
+        ImVec2 targetSize = (g_lastPanelSize.x > 10.0f && g_lastPanelSize.y > 10.0f)
+            ? ImVec2(g_lastPanelSize.x * ratio, g_lastPanelSize.y * ratio)
+            : defSize;
+        targetSize.x = std::clamp(targetSize.x, minSize.x, maxSize.x);
+        targetSize.y = std::clamp(targetSize.y, minSize.y, maxSize.y);
+        ImGui::SetNextWindowSize(targetSize, ImGuiCond_Always);
+        g_needProportionalResize = false;
+    } else {
+        ImGui::SetNextWindowSize(defSize, ImGuiCond_FirstUseEver);
+    }
+    ImGui::SetNextWindowSizeConstraints(minSize, maxSize);
 
     bool open = true;
     ImGuiWindowFlags wf = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings;
     if (ImGui::Begin("舰队排序控制器  (Alt+F 收起)###FleetSortPanel", &open, wf)) {
-        // Section A: Outliner Sort Mode Buttons
+        g_lastPanelSize = ImGui::GetWindowSize();
+        g_lastPanelScale = effectiveScale;
+
+        const ImGuiStyle& st = ImGui::GetStyle();
+
+        // Section A: Outliner Sort Mode Header + Compact Scale Controls [A-] [100%] [A+]
         ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.85f, 1.0f), "大纲军事舰队排序");
         ImGui::SameLine();
         ImGui::TextDisabled("(%zu 支)", fleets.size());
+
+        int pct = static_cast<int>(uiCfg.uiScale * 100.0f + 0.5f);
+        char pctLabel[32];
+        snprintf(pctLabel, sizeof(pctLabel), "%d%%##ScaleReset", pct);
+
+        float scPadX = std::max(4.0f, st.FramePadding.x * 0.7f);
+        float scPadY = std::max(1.0f, st.FramePadding.y * 0.45f);
+        float scGap  = std::max(3.0f, st.ItemSpacing.x * 0.5f);
+        float wMinus = ImGui::CalcTextSize("A-").x + scPadX * 2.0f;
+        float wPct   = ImGui::CalcTextSize("180%").x + scPadX * 2.0f;
+        float wPlus  = ImGui::CalcTextSize("A+").x + scPadX * 2.0f;
+        float totalScaleW = wMinus + wPct + wPlus + scGap * 2.0f;
+
+        ImGui::SameLine();
+        float availAfterHeader = ImGui::GetContentRegionAvail().x;
+        if (availAfterHeader > totalScaleW) {
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (availAfterHeader - totalScaleW));
+        }
+
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(scPadX, scPadY));
+        bool scaleChanged = false;
+        if (ImGui::Button("A-##ScaleDown", ImVec2(wMinus, 0.0f))) {
+            uiCfg.uiScale = std::clamp(floorf((uiCfg.uiScale - 0.10f) * 10.0f + 0.5f) / 10.0f, 0.80f, 1.80f);
+            scaleChanged = true;
+        }
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("调节面板与字体缩放，点中间复位");
+        }
+        ImGui::SameLine(0.0f, scGap);
+        if (ImGui::Button(pctLabel, ImVec2(wPct, 0.0f))) {
+            uiCfg.uiScale = 1.00f;
+            scaleChanged = true;
+        }
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("调节面板与字体缩放，点中间复位");
+        }
+        ImGui::SameLine(0.0f, scGap);
+        if (ImGui::Button("A+##ScaleUp", ImVec2(wPlus, 0.0f))) {
+            uiCfg.uiScale = std::clamp(floorf((uiCfg.uiScale + 0.10f) * 10.0f + 0.5f) / 10.0f, 0.80f, 1.80f);
+            scaleChanged = true;
+        }
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("调节面板与字体缩放，点中间复位");
+        }
+        ImGui::PopStyleVar();
+
+        if (scaleChanged) {
+            sortstate::SetUiConfig(uiCfg);
+        }
 
         const OutlinerSortMode modes[] = {
             OutlinerSortMode::Custom,
@@ -478,11 +600,21 @@ static void RenderOverlayUI() {
         ImGui::Separator();
 
         // Section B: Interactive Fleet List (Buttons + Drag-and-Drop)
-        float footerHeight = 68.0f;
+        float footerHeight = ImGui::GetFrameHeightWithSpacing() * 2.4f + st.ItemSpacing.y * 2.0f;
         if (ImGui::BeginChild("##FleetListScroll", ImVec2(0.0f, -footerHeight), true)) {
             if (fleets.empty()) {
                 ImGui::TextDisabled("当前没有军事舰队");
             } else {
+                // Dynamically calculate inline action button group width from active font metrics
+                float inlinePadX = std::max(4.0f, st.FramePadding.x * 0.65f);
+                float inlinePadY = std::max(1.0f, st.FramePadding.y * 0.35f);
+                float inlineGap  = std::max(3.0f, st.ItemSpacing.x * 0.5f);
+                float wUp   = ImGui::CalcTextSize("↑").x + inlinePadX * 2.0f;
+                float wDown = ImGui::CalcTextSize("↓").x + inlinePadX * 2.0f;
+                float wTop  = ImGui::CalcTextSize("顶").x + inlinePadX * 2.0f;
+                float btnClusterW = wUp + wDown + wTop + inlineGap * 2.0f;
+                float btnGroupW = btnClusterW + st.ItemSpacing.x;
+
                 for (size_t i = 0; i < fleets.size(); ++i) {
                     const auto& f = fleets[i];
                     ImGui::PushID(static_cast<int>(f.id));
@@ -496,10 +628,11 @@ static void RenderOverlayUI() {
                     FormatPower(f.power, powStr, sizeof(powStr));
 
                     // Reserve space on right for 3 compact buttons (↑ ↓ 顶)
+                    float rowStartX = ImGui::GetCursorPosX();
                     float availW = ImGui::GetContentRegionAvail().x;
-                    float btnGroupW = 78.0f;
                     float rowW = availW - btnGroupW;
-                    if (rowW < 120.0f) rowW = 120.0f;
+                    float minRowW = 100.0f * effectiveScale;
+                    if (rowW < minRowW) rowW = minRowW;
 
                     char rowLabel[256];
                     snprintf(rowLabel, sizeof(rowLabel), "%2zu. %s  [%s | %lld/%d]##row",
@@ -533,17 +666,17 @@ static void RenderOverlayUI() {
                         ImGui::EndDragDropTarget();
                     }
 
-                    // Inline Up / Down / Top buttons
-                    ImGui::SameLine(availW - btnGroupW + 4.0f);
-                    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4.0f, 1.0f));
+                    // Inline Up / Down / Top buttons (right-aligned without clipping)
+                    ImGui::SameLine(rowStartX + std::max(rowW + st.ItemSpacing.x, availW - btnClusterW));
+                    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(inlinePadX, inlinePadY));
                     if (ImGui::SmallButton("↑")) {
                         sortstate::MoveFleetStep(f.id, -1);
                     }
-                    ImGui::SameLine(0.0f, 3.0f);
+                    ImGui::SameLine(0.0f, inlineGap);
                     if (ImGui::SmallButton("↓")) {
                         sortstate::MoveFleetStep(f.id, +1);
                     }
-                    ImGui::SameLine(0.0f, 3.0f);
+                    ImGui::SameLine(0.0f, inlineGap);
                     if (ImGui::SmallButton("顶")) {
                         sortstate::MoveFleetToEdge(f.id, true);
                     }
@@ -627,9 +760,19 @@ static HRESULT __stdcall Hook_Present(IDXGISwapChain* pSwapChain, UINT SyncInter
             if (g_rtv) {
                 ImGui_ImplDX11_NewFrame();
                 ImGui_ImplWin32_NewFrame();
+
+                ImGuiIO& io = ImGui::GetIO();
+                OutlinerAnchor frameAnchor = gameapi::QueryOutlinerAnchor();
+                UiConfig frameUiCfg = sortstate::GetUiConfig();
+                float frameAutoScale = 1.0f;
+                float frameEffectiveScale = (io.DisplaySize.y > 100.0f)
+                    ? ComputeEffectiveScale(io.DisplaySize.y, frameAnchor, frameUiCfg, &frameAutoScale)
+                    : 1.0f;
+                ApplyUiScaleIfNeeded(frameEffectiveScale);
+
                 ImGui::NewFrame();
 
-                RenderOverlayUI();
+                RenderOverlayUI(frameAnchor, frameUiCfg, frameAutoScale, frameEffectiveScale);
 
                 ImGui::Render();
                 g_context->OMSetRenderTargets(1, &g_rtv, nullptr);
@@ -751,6 +894,10 @@ void Shutdown() {
         ImGui::DestroyContext();
         g_imguiInit = false;
     }
+    g_lastAppliedScale = -1.0f;
+    g_needProportionalResize = false;
+    g_lastPanelSize = ImVec2(0.0f, 0.0f);
+    g_lastPanelScale = 1.0f;
     ReleaseRenderTarget();
     if (g_context) { g_context->Release(); g_context = nullptr; }
     if (g_device)  { g_device->Release();  g_device = nullptr; }
