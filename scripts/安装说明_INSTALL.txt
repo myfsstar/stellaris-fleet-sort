@@ -1,0 +1,64 @@
+========================================================================
+  Stellaris Fleet Sort v1.0.1 - 安装与使用说明 / Installation Guide
+  适用游戏版本 / Target Version: Stellaris Corona Borealis v4.6.2 (9281)
+  项目主页 / GitHub: https://github.com/myfsstar/stellaris-fleet-sort
+========================================================================
+
+【中文安装说明】
+
+本工具是原生 C++ 代理插件（winmm.dll），无需在群星启动器中勾选，不修改任何原版
+游戏文件或 .gui 文件，完全兼容 UI Overhaul Dynamic、Tiny Outliner、TMT
+(version.dll) 等各类 Mod 与加速插件。
+
+1. 一键安装（推荐）：
+   - 请先将本压缩包完整解压到任意临时文件夹；
+   - 关闭正在运行的《群星》；
+   - 双击运行 install.bat，脚本会自动定位 Steam 游戏目录并复制 winmm.dll。
+
+2. 手动安装：
+   - 将 winmm.dll 复制到《群星》游戏根目录（与 stellaris.exe 同级目录即可）。
+
+3. 局内使用与快捷键：
+   - 请以默认的 DirectX 11 模式进入游戏；
+   - 进入对局后，右侧大纲「舰船」标题栏刷新图标左侧会自动出现悬浮排序按钮；
+   - 左键点击按钮 / Alt + F ：展开或收起悬浮排序面板；
+   - 右键点击按钮 / Ctrl + Shift + S ：循环切换大纲军事舰队排序模式；
+   - Alt + ↑ / ↓ ：将当前选中的军事舰队上移 / 下移一位（自动切为手动顺序）；
+   - Alt + Home / End ：将当前选中的军事舰队一键置顶 / 置底；
+   - 按住按钮可自由拖动位置，面板内可一键「按钮贴回大纲」。
+   - 启动后可在游戏根目录查看 fleet_sort.log 确认插件加载状态。
+
+4. 卸载：
+   - 运行 uninstall.bat，或直接删除游戏根目录下的 winmm.dll 即可（零残留）。
+
+5. 版本安全保护：
+   - 插件启动时会自动校验 stellaris.exe 版本（v4.6.2 9281）；若游戏未来更新导致
+     偏移变化，插件将自动退化为纯透明转发，不挂载 Hook，避免游戏闪退。
+
+------------------------------------------------------------------------
+
+[English Installation Guide]
+
+This plugin is a native winmm.dll proxy (no Stellaris launcher activation
+required, zero .gui file overrides). It is fully compatible with UI Overhaul
+Dynamic, Tiny Outliner, TMT (version.dll), and other UI/gameplay mods.
+
+1. One-Click Install (Recommended):
+   - Extract the entire zip archive first;
+   - Close Stellaris if it is running;
+   - Double-click install.bat to auto-detect your Stellaris folder and install winmm.dll.
+
+2. Manual Install:
+   - Copy winmm.dll into your Stellaris root directory (next to stellaris.exe).
+
+3. In-Game Controls & Hotkeys (DirectX 11):
+   - A docked sort button appears beside the Outliner Ships refresh icon in-game.
+   - Left-click button / Alt + F : Toggle the floating sort panel.
+   - Right-click button / Ctrl + Shift + S : Cycle military fleet sort modes.
+   - Alt + Up / Down : Move the currently selected military fleet up/down.
+   - Alt + Home / End : Move the currently selected military fleet to top/bottom.
+   - Drag the button freely; use the panel to snap it back to the Outliner.
+   - Verify loading anytime via fleet_sort.log in the Stellaris root directory.
+
+4. Uninstall:
+   - Run uninstall.bat or simply delete winmm.dll from the Stellaris root folder.

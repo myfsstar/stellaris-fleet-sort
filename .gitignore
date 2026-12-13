@@ -1,0 +1,21 @@
+# Build and release outputs
+build/
+dist/
+
+# Compiler / linker artifacts
+*.obj
+*.exp
+*.lib
+*.pdb
+
+# Logs & backups
+*.log
+*.bak
+
+# Visual Studio local files
+.vs/
+*.user
+
+# Runtime user configuration files
+fleet_sort.ini
+fleet_sort_orders.ini
