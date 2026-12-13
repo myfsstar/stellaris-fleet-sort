@@ -13,6 +13,12 @@ Injected via a transparent `winmm.dll` proxy with a DirectX 11 Dear ImGui overla
 
 ---
 
+## In-Game Preview
+
+![In-Game Outliner & Floating Sort Controller](assets/screenshot_outliner.jpg)
+
+---
+
 ## Key Features
 
 ### 1. Outliner Military Fleet Sorting (Excludes Civilian Ships)
