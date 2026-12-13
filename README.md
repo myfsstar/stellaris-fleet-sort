@@ -3,6 +3,8 @@
 > **[简体中文](README_ZH.md) | English**  
 > **Version**: `v1.0.1` · **Target Game Build**: `Stellaris Corona Borealis v4.6.2 (9281)` · **License**: [MIT](LICENSE)
 
+> **Steam Workshop**: [3855588715](https://steamcommunity.com/sharedfiles/filedetails/?id=3855588715)
+
 ![cover](assets/cover.jpg)
 
 A standalone native `winmm.dll` proxy plugin for **Stellaris v4.6.2 (`9281`)**, designed to organize late-game empires with dozens of fleets: featuring **6 military fleet sorting modes in the Outliner (with drag-and-drop, hotkeys, and persistent custom ordering)** and **automatic Fleet Manager template list sorting**.

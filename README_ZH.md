@@ -3,6 +3,8 @@
 > **简体中文 | [English](README.md)**  
 > **当前版本**：`v1.0.1` · **适用游戏版本**：`Stellaris Corona Borealis v4.6.2 (9281)` · **协议**：[MIT](LICENSE)
 
+> **Steam 创意工坊**：[3855588715](https://steamcommunity.com/sharedfiles/filedetails/?id=3855588715)
+
 ![cover](assets/cover.jpg)
 
 适用于 **《群星 (Stellaris)》v4.6.2 (`9281`)** 的独立底层代理 DLL 插件，专注解决中后期舰队数量庞大时难以整理的痛点：支持**右侧大纲军事舰队 6 种排序模式 + 手动拖拽/热键持久化排序**，以及**舰队管理器左侧模板列表自动排序**。
