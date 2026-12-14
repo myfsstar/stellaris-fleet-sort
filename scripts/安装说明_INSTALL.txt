@@ -1,5 +1,5 @@
 ========================================================================
-  Stellaris Fleet Sort v1.0.2 - 安装与使用说明 / Installation Guide
+  Stellaris Fleet Sort v1.0.3 - 安装与使用说明 / Installation Guide
   适用游戏版本 / Target Version: Stellaris Corona Borealis v4.6.2 (9281)
   项目主页 / GitHub: https://github.com/myfsstar/stellaris-fleet-sort
 ========================================================================

@@ -2,10 +2,10 @@
 chcp 65001 >nul
 setlocal EnableExtensions
 
-title Stellaris Fleet Sort v1.0.2 - 一键卸载程序
+title Stellaris Fleet Sort v1.0.3 - 一键卸载程序
 
 echo ========================================================================
-echo   Stellaris Fleet Sort v1.0.2 - 安全卸载脚本
+echo   Stellaris Fleet Sort v1.0.3 - 安全卸载脚本
 echo ========================================================================
 echo.
 

@@ -1,7 +1,7 @@
 # Stellaris Fleet Sort (`winmm.dll`)
 
 > **简体中文 | [English](README.md)**  
-> **当前版本**：`v1.0.2` · **适用游戏版本**：`Stellaris Corona Borealis v4.6.2 (9281)` · **协议**：[MIT](LICENSE)
+> **当前版本**：`v1.0.3` · **适用游戏版本**：`Stellaris Corona Borealis v4.6.2 (9281)` · **协议**：[MIT](LICENSE)
 
 > **Steam 创意工坊**：[3855588715](https://steamcommunity.com/sharedfiles/filedetails/?id=3855588715)
 
@@ -57,7 +57,7 @@
 > 本插件为独立原生 DLL，**无需**在群星启动器中启用，也**不修改**任何原版游戏文件。
 
 ### 方式一：一键脚本安装（推荐）
-1. 从 [GitHub Releases](https://github.com/myfsstar/stellaris-fleet-sort/releases) 或 Steam 创意工坊压缩包下载 `Stellaris-Fleet-Sort-v1.0.2-win64.zip` 并**完整解压**。
+1. 从 [GitHub Releases](https://github.com/myfsstar/stellaris-fleet-sort/releases) 或 Steam 创意工坊压缩包下载 `Stellaris-Fleet-Sort-v1.0.3-win64.zip` 并**完整解压**。
 2. 确保《群星》已关闭，双击运行 `install.bat`。
 3. 脚本会自动从 Steam 注册表与 `libraryfolders.vdf` 定位游戏根目录（若未找到可手动拖入或粘贴目录），并将 `winmm.dll` 复制到游戏根目录。
 

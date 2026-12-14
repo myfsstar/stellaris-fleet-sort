@@ -1,7 +1,7 @@
 # Stellaris Fleet Sort (`winmm.dll`)
 
 > **[简体中文](README_ZH.md) | English**  
-> **Version**: `v1.0.2` · **Target Game Build**: `Stellaris Corona Borealis v4.6.2 (9281)` · **License**: [MIT](LICENSE)
+> **Version**: `v1.0.3` · **Target Game Build**: `Stellaris Corona Borealis v4.6.2 (9281)` · **License**: [MIT](LICENSE)
 
 > **Steam Workshop**: [3855588715](https://steamcommunity.com/sharedfiles/filedetails/?id=3855588715)
 
@@ -57,7 +57,7 @@ Injected via a transparent `winmm.dll` proxy with a DirectX 11 Dear ImGui overla
 > This is a standalone native DLL plugin. It does **not** need to be enabled in the Stellaris launcher and modifies **zero** vanilla game files.
 
 ### Option 1: One-Click Installer (Recommended)
-1. Download `Stellaris-Fleet-Sort-v1.0.2-win64.zip` from [GitHub Releases](https://github.com/myfsstar/stellaris-fleet-sort/releases) (or the Steam Workshop folder) and **extract all files**.
+1. Download `Stellaris-Fleet-Sort-v1.0.3-win64.zip` from [GitHub Releases](https://github.com/myfsstar/stellaris-fleet-sort/releases) (or the Steam Workshop folder) and **extract all files**.
 2. Close Stellaris if it is running, then double-click `install.bat`.
 3. The script automatically detects your Stellaris directory via Steam registry keys and `libraryfolders.vdf` (or lets you drag/paste the path manually) and copies `winmm.dll` into the game root directory.
 

@@ -38,6 +38,7 @@ static ID3D11DeviceContext*    g_context    = nullptr;
 static ID3D11RenderTargetView* g_rtv        = nullptr;
 static HWND                    g_hwnd       = nullptr;
 static WNDPROC                 g_origWndProc = nullptr;
+static bool                    g_wndUnicode = true;
 static bool                    g_imguiInit  = false;
 static bool                    g_shuttingDown = false;
 
@@ -194,6 +195,26 @@ static void ReleaseRenderTarget() {
     }
 }
 
+static bool IsImGuiForwardedMessage(UINT msg) {
+    // Our overlay has no text inputs or keyboard widgets. Forward only mouse, focus,
+    // cursor and destroy messages to ImGui so keyboard and IME messages (especially
+    // WM_IME_COMPOSITION / WM_IME_CHAR, where ImGui calls DefWindowProcW) always pass
+    // straight through to Stellaris untouched (fixes double Chinese IME characters).
+    if (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST) return true;
+    switch (msg) {
+        case WM_NCMOUSEMOVE:
+        case WM_MOUSELEAVE:
+        case WM_NCMOUSELEAVE:
+        case WM_SETCURSOR:
+        case WM_SETFOCUS:
+        case WM_KILLFOCUS:
+        case WM_DESTROY:
+            return true;
+        default:
+            return false;
+    }
+}
+
 static LRESULT CALLBACK Hook_WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     if (g_imguiInit && !g_shuttingDown) {
         // Handle global hotkeys before game sees them (only when not typing in a text box)
@@ -252,12 +273,7 @@ static LRESULT CALLBACK Hook_WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM 
             }
         }
 
-        bool isKeyMsg =
-            (msg == WM_KEYDOWN || msg == WM_KEYUP || msg == WM_CHAR ||
-             msg == WM_SYSKEYDOWN || msg == WM_SYSKEYUP || msg == WM_SYSCHAR);
-        // Never feed keyboard keys to ImGui (our panel has no text inputs; prevents Ctrl+Tab windowing popup
-        // or any ImGui shortcut from interfering with Stellaris hotkeys).
-        if (!isKeyMsg) {
+        if (IsImGuiForwardedMessage(msg)) {
             ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam);
         }
         ImGuiIO& io = ImGui::GetIO();
@@ -271,7 +287,9 @@ static LRESULT CALLBACK Hook_WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM 
         }
     }
 
-    return CallWindowProcW(g_origWndProc, hWnd, msg, wParam, lParam);
+    return g_wndUnicode
+        ? CallWindowProcW(g_origWndProc, hWnd, msg, wParam, lParam)
+        : CallWindowProcA(g_origWndProc, hWnd, msg, wParam, lParam);
 }
 
 static void RenderOverlayUI(const OutlinerAnchor& anchor, UiConfig uiCfg, float autoScale, float effectiveScale) {
@@ -745,11 +763,14 @@ static HRESULT __stdcall Hook_Present(IDXGISwapChain* pSwapChain, UINT SyncInter
                 ImGui_ImplWin32_Init(g_hwnd);
                 ImGui_ImplDX11_Init(g_device, g_context);
 
+                g_wndUnicode = (IsWindowUnicode(g_hwnd) != FALSE);
                 g_origWndProc = reinterpret_cast<WNDPROC>(
-                    SetWindowLongPtrW(g_hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(Hook_WndProc)));
+                    g_wndUnicode
+                        ? SetWindowLongPtrW(g_hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(Hook_WndProc))
+                        : SetWindowLongPtrA(g_hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(Hook_WndProc)));
 
                 g_imguiInit = true;
-                fslog::Info("DX11 ImGui overlay initialized on HWND 0x%p", g_hwnd);
+                fslog::Info("DX11 ImGui overlay initialized on HWND 0x%p (unicode=%d)", g_hwnd, g_wndUnicode ? 1 : 0);
             }
         }
 
@@ -885,7 +906,11 @@ bool Install() {
 void Shutdown() {
     g_shuttingDown = true;
     if (g_hwnd && g_origWndProc) {
-        SetWindowLongPtrW(g_hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(g_origWndProc));
+        if (g_wndUnicode) {
+            SetWindowLongPtrW(g_hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(g_origWndProc));
+        } else {
+            SetWindowLongPtrA(g_hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(g_origWndProc));
+        }
         g_origWndProc = nullptr;
     }
     if (g_imguiInit) {

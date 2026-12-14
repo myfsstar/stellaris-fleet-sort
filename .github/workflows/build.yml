@@ -35,7 +35,7 @@ jobs:
             $version = $env:GITHUB_REF_NAME
           } else {
             $shortSha = $env:GITHUB_SHA.Substring(0, 7)
-            $version = "v1.0.2-$shortSha"
+            $version = "v1.0.3-$shortSha"
           }
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
